@@ -6,6 +6,8 @@ The internal microphone and speaker have been tested on one machine running Wind
 
 Controller revision 0.1.0.2 uses Windows software endpoint volume and mute for shared-mode internal speaker playback. This removes live speaker gain messages during slider changes. The speaker DSP gain is fixed at -6 dB before amplifier enable. Exclusive-mode programs must manage their own level. This revision was built in response to reports of crackling during volume adjustment; acoustic verification is pending.
 
+Revision 0.1.0.3 restricts render buffers to addresses representable in the IPC3 host page table and validates buffer lengths. On the test system it started after reboot with all 59 DSP configuration messages accepted. Sustained-playback sound quality is pending listener verification.
+
 ## Build
 
 Use Python 3 and Microsoft Enterprise WDK 10.0.26100.0 with the x64 v143 compiler, KMDF 1.31 and Windows kernel headers/libraries. Place the following two files in firmware/adln/ before running the build. Obtain the artifacts from the original ChromiumOS distribution and check the SHA-256 of each extracted file.

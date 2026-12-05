@@ -3,7 +3,7 @@ Signature   = "$Windows NT$"
 Class       = MEDIA
 ClassGUID   = {4d36e96c-e325-11ce-bfc1-08002be10318}
 Provider    = %ProviderName%
-DriverVer   = 12/05/2026,0.1.0.2
+DriverVer   = 12/05/2026,0.1.0.3
 CatalogFile = pujaudio.cat
 PnpLockDown = 1
 

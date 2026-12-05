@@ -362,9 +362,17 @@ CsSstHdaAudioPrepareMdl(_In_ PCSSST_DSP Dsp, _In_ PMDL Mdl, _In_ ULONG BufBytes,
     if (!Dsp->HdaBarBase || !Mdl || BufBytes == 0 || PeriodBytes == 0) {
         return STATUS_INVALID_PARAMETER;
     }
-    ULONG numPages = (BufBytes + PAGE_SIZE - 1) / PAGE_SIZE;
+    if (MmGetMdlByteOffset(Mdl) != 0 || BufBytes > MmGetMdlByteCount(Mdl)) {
+        return STATUS_INVALID_PARAMETER;
+    }
+    ULONG numPages = 1 + (BufBytes - 1) / PAGE_SIZE;
     if (numPages == 0 || numPages > (PAGE_SIZE / sizeof(HDA_BDLE))) {
         return STATUS_INVALID_PARAMETER;   // BDL must fit in one page
+    }
+
+    PPFN_NUMBER pfn = MmGetMdlPfnArray(Mdl);
+    for (ULONG i = 0; i < numPages; ++i) {
+        if (pfn[i] > 0xFFFFF) { return STATUS_INVALID_PARAMETER; }
     }
 
     // The data buffer is the WaveRT MDL's pages (owned by the miniport); allocate
@@ -380,7 +388,6 @@ CsSstHdaAudioPrepareMdl(_In_ PCSSST_DSP Dsp, _In_ PMDL Mdl, _In_ ULONG BufBytes,
     Dsp->HdaBdlPa     = MmGetPhysicalAddress(bdl);
 
     // One BDL entry per page of the WaveRT buffer; IOC on each period boundary.
-    PPFN_NUMBER pfn = MmGetMdlPfnArray(Mdl);
     PHDA_BDLE e = (PHDA_BDLE)bdl;
     ULONG off = 0;
     for (ULONG i = 0; i < numPages; i++) {
@@ -409,7 +416,7 @@ CsSstHdaAudioPrepareMdl(_In_ PCSSST_DSP Dsp, _In_ PMDL Mdl, _In_ ULONG BufBytes,
         RtlZeroMemory(pt, PAGE_SIZE);
         PUCHAR tbl = (PUCHAR)pt;
         for (ULONG i = 0; i < numPages; i++) {
-            ULONG p   = (ULONG)(pfn[i] & 0xFFFFF);   // low 20 bits (buffer < 4GB)
+            ULONG p   = (ULONG)pfn[i];
             ULONG idx = (5 * i) >> 1;
             ULONG* slot = (ULONG*)(tbl + idx);
             if (i & 1) { *slot = ((*slot) & 0xF) | (p << 4); }

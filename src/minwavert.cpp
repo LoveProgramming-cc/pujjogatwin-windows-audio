@@ -414,10 +414,16 @@ CMiniportWaveRTStream::AllocateBufferCommon(ULONG RequestedSize, PMDL* Mdl, ULON
     ULONG* OffsetFromFirstPage, MEMORY_CACHING_TYPE* CacheType)
 {
     PHYSICAL_ADDRESS high;
-    high.QuadPart = -1;   // highest acceptable physical address (all bits set)
+    // SOF IPC3 page tables encode 20-bit page frame numbers for render DMA.
+    high.QuadPart = m_bCapture ? -1 : 0xFFFFFFFFLL;
 
     PMDL mdl = m_pPortStream->AllocatePagesForMdl(high, RequestedSize);
     if (!mdl) {
+        return STATUS_INSUFFICIENT_RESOURCES;
+    }
+
+    if (MmGetMdlByteCount(mdl) < RequestedSize || MmGetMdlByteOffset(mdl) != 0) {
+        m_pPortStream->FreePagesFromMdl(mdl);
         return STATUS_INSUFFICIENT_RESOURCES;
     }
 
