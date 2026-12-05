@@ -1,5 +1,7 @@
 # Pujjogatwin Windows audio
 
+[中文安装指南](docs/INSTALL.zh-CN.md) · [English installation guide](docs/INSTALL.en.md)
+
 Experimental Windows 10 x64 audio driver for the Google Pujjogatwin board (Lenovo 500e Yoga Chromebook Gen 4s TWN). It targets Intel Alder Lake-N 8086:54C8, the RT5682S codec and the GPIO-controlled RT1019P speaker amplifier.
 
 The internal microphone and speaker have been tested on one machine running Windows 10 build 19045. The R1 controller package accepted all 59 DSP setup messages and played a tone through the internal speaker. The test machine sometimes reports Code 10 (0xC000000E) during startup. Restarting the controller after sign-in restored it. Headset operation and suspend/resume have not been verified. This is a source release of locally test-signed development work. Building it produces unsigned driver packages.
