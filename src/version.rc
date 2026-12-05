@@ -1,0 +1,41 @@
+// version.rc - shared VERSIONINFO block for all four drivers (shown in Device Manager ->
+// Driver Details). Included by src/driver.rc and ctl/*.rc, which define VER_FILEDESC,
+// VER_PRODUCT and VER_NAME first. The build scripts pass VER_MAJOR/MINOR/BUILD/REV, the
+// same version the deploy scripts stamp into the INF's DriverVer.
+#include <winver.h>
+
+#define VER_COMPANY   "Open Source Driver"
+#define VER_COPYRIGHT "Copyright (c) 2026 Open Source Driver contributors. MIT License."
+
+#define VER_STR2(x) #x
+#define VER_STR(x)  VER_STR2(x)
+#define VER_VERSION_STR VER_STR(VER_MAJOR) "." VER_STR(VER_MINOR) "." VER_STR(VER_BUILD) "." VER_STR(VER_REV)
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION    VER_MAJOR,VER_MINOR,VER_BUILD,VER_REV
+PRODUCTVERSION VER_MAJOR,VER_MINOR,VER_BUILD,VER_REV
+FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+FILEFLAGS      0
+FILEOS         VOS_NT_WINDOWS32
+FILETYPE       VFT_DRV
+FILESUBTYPE    VFT2_DRV_SOUND
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      VER_COMPANY
+            VALUE "FileDescription",  VER_FILEDESC
+            VALUE "FileVersion",      VER_VERSION_STR
+            VALUE "InternalName",     VER_NAME
+            VALUE "LegalCopyright",   VER_COPYRIGHT
+            VALUE "OriginalFilename", VER_NAME ".sys"
+            VALUE "ProductName",      VER_PRODUCT
+            VALUE "ProductVersion",   VER_VERSION_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

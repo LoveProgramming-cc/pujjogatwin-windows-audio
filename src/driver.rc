@@ -1,0 +1,16 @@
+// driver.rc - version resource for the main audio driver (cmlrt5682.sys / tglrt5682.sys).
+#if defined(CSSST_BUILD_PUJ)
+#define VER_NAME     "pujaudio"
+#define VER_FILEDESC "Pujjogatwin Audio DSP"
+#define VER_PRODUCT  "Pujjogatwin Audio"
+#elif defined(CSSST_BUILD_TGL)
+#define VER_NAME     "tglrt5682"
+#define VER_FILEDESC "TGL Chromebook Audio"
+#define VER_PRODUCT  "TGL Chromebook Audio"
+#else
+#define VER_NAME     "cmlrt5682"
+#define VER_FILEDESC "CML Chromebook Audio"
+#define VER_PRODUCT  "CML Chromebook Audio"
+#endif
+
+#include "version.rc"

@@ -1,0 +1,146 @@
+[Version]
+Signature   = "$Windows NT$"
+Class       = MEDIA
+ClassGUID   = {4d36e96c-e325-11ce-bfc1-08002be10318}
+Provider    = %ProviderName%
+DriverVer   = 12/05/2026,0.1.0.1
+CatalogFile = pujaudio.cat
+PnpLockDown = 1
+
+[SourceDisksNames]
+1 = %DiskName%,"",1
+
+[SourceDisksFiles]
+pujaudio.sys      = 1
+puj-adln.ri = 1
+sof-adl-rt1019-rt5682.tplg   = 1
+puj-io.bin   = 1
+
+[DestinationDirs]
+DefaultDestDir = 12   ; %windir%\system32\drivers
+
+[Manufacturer]
+%ManufacturerName% = Standard,NTamd64
+
+[Standard.NTamd64]
+%DeviceDesc% = CsSst_Device, PCI\VEN_8086&DEV_54C8&SUBSYS_00000000
+
+[CsSst_Device.NT]
+Include   = ks.inf,wdmaudio.inf
+Needs     = KS.Registration, WDMAUDIO.Registration
+CopyFiles = CsSst_Device.CopyList
+
+[CsSst_Device.CopyList]
+pujaudio.sys
+puj-adln.ri
+sof-adl-rt1019-rt5682.tplg     ; raw board topology (inventory)
+puj-io.bin     ; offline-generated IPC3 pipeline-build replay (SRPL)
+
+[CsSst_Device.NT.Interfaces]
+; --- Speaker (internal render) ---
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_WaveSpeaker%,         CsSst.I.WaveSpeaker
+AddInterface = %KSCATEGORY_RENDER%,   %KSNAME_WaveSpeaker%,         CsSst.I.WaveSpeaker
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_WaveSpeaker%,         CsSst.I.WaveSpeaker
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologySpeaker%,     CsSst.I.TopologySpeaker
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologySpeaker%,     CsSst.I.TopologySpeaker
+; --- Headphones (jack render) ---
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_WaveHeadphones%,      CsSst.I.WaveHeadphones
+AddInterface = %KSCATEGORY_RENDER%,   %KSNAME_WaveHeadphones%,      CsSst.I.WaveHeadphones
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_WaveHeadphones%,      CsSst.I.WaveHeadphones
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologyHeadphones%,  CsSst.I.TopologyHeadphones
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologyHeadphones%,  CsSst.I.TopologyHeadphones
+; --- Microphone array (internal capture) ---
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_WaveMicArray%,        CsSst.I.WaveMicArray
+AddInterface = %KSCATEGORY_CAPTURE%,  %KSNAME_WaveMicArray%,        CsSst.I.WaveMicArray
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_WaveMicArray%,        CsSst.I.WaveMicArray
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologyMicArray%,    CsSst.I.TopologyMicArray
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologyMicArray%,    CsSst.I.TopologyMicArray
+; --- Microphone (jack capture) ---
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_WaveMicJack%,         CsSst.I.WaveMicJack
+AddInterface = %KSCATEGORY_CAPTURE%,  %KSNAME_WaveMicJack%,         CsSst.I.WaveMicJack
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_WaveMicJack%,         CsSst.I.WaveMicJack
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologyMicJack%,     CsSst.I.TopologyMicJack
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologyMicJack%,     CsSst.I.TopologyMicJack
+[CsSst.I.WaveSpeaker]
+AddReg = CsSst.I.WaveSpeaker.AddReg
+[CsSst.I.WaveSpeaker.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%Speaker.szPname%
+[CsSst.I.TopologySpeaker]
+AddReg = CsSst.I.TopologySpeaker.AddReg
+[CsSst.I.TopologySpeaker.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%Speaker.szPname%
+
+[CsSst.I.WaveHeadphones]
+AddReg = CsSst.I.WaveHeadphones.AddReg
+[CsSst.I.WaveHeadphones.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%Headphones.szPname%
+[CsSst.I.TopologyHeadphones]
+AddReg = CsSst.I.TopologyHeadphones.AddReg
+[CsSst.I.TopologyHeadphones.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%Headphones.szPname%
+
+[CsSst.I.WaveMicArray]
+AddReg = CsSst.I.WaveMicArray.AddReg
+[CsSst.I.WaveMicArray.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%MicArray.szPname%
+[CsSst.I.TopologyMicArray]
+AddReg = CsSst.I.TopologyMicArray.AddReg
+[CsSst.I.TopologyMicArray.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%MicArray.szPname%
+
+[CsSst.I.WaveMicJack]
+AddReg = CsSst.I.WaveMicJack.AddReg
+[CsSst.I.WaveMicJack.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%MicJack.szPname%
+[CsSst.I.TopologyMicJack]
+AddReg = CsSst.I.TopologyMicJack.AddReg
+[CsSst.I.TopologyMicJack.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%MicJack.szPname%
+
+[CsSst_Device.NT.Services]
+AddService = pujaudio,0x00000002,CsSst_Service
+
+[CsSst_Service]
+DisplayName   = %SvcDesc%
+ServiceType   = 1               ; SERVICE_KERNEL_DRIVER
+StartType     = 3               ; SERVICE_DEMAND_START
+ErrorControl  = 1               ; SERVICE_ERROR_NORMAL
+ServiceBinary = %12%\pujaudio.sys
+
+[Strings]
+ProviderName = "Open Source Driver"
+ManufacturerName = "Open Source Driver"
+DiskName     = "Pujjogatwin Audio installation disk"
+DeviceDesc   = "Pujjogatwin Audio"
+SvcDesc      = "Pujjogatwin Audio Service"
+
+; subdevice names - must match PcRegisterSubdevice() / g_Endpoints in the driver
+KSNAME_WaveSpeaker        = "WaveSpeaker"
+KSNAME_TopologySpeaker    = "TopologySpeaker"
+KSNAME_WaveHeadphones     = "WaveHeadphones"
+KSNAME_TopologyHeadphones = "TopologyHeadphones"
+KSNAME_WaveMicArray       = "WaveMicArray"
+KSNAME_TopologyMicArray   = "TopologyMicArray"
+KSNAME_WaveMicJack        = "WaveMicJack"
+KSNAME_TopologyMicJack    = "TopologyMicJack"
+
+Speaker.szPname    = "Speaker (Pujjogatwin)"
+Headphones.szPname = "Headphones (Pujjogatwin)"
+MicArray.szPname   = "Internal Microphone (Pujjogatwin)"
+MicJack.szPname    = "Microphone (Pujjogatwin)"
+
+; KS proxy + interface category GUIDs
+Proxy.CLSID         = "{17CCA71B-ECD7-11D0-B908-00A0C9223196}"
+KSCATEGORY_AUDIO    = "{6994AD04-93EF-11D0-A3CC-00A0C9223196}"
+KSCATEGORY_RENDER   = "{65E8773E-8F56-11D0-A3B9-00A0C9223196}"
+KSCATEGORY_CAPTURE  = "{65E8773D-8F56-11D0-A3B9-00A0C9223196}"
+KSCATEGORY_REALTIME = "{EB115FFC-10C8-4964-831D-6DCB02E6F23F}"
+KSCATEGORY_TOPOLOGY = "{DDA54A40-1E4C-11D1-A050-405705C10000}"

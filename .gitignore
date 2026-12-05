@@ -1,0 +1,8 @@
+build/
+firmware/adln/
+src/dsp/puj_dai.h
+__pycache__/
+*.sys
+*.cat
+*.cer
+*.pfx

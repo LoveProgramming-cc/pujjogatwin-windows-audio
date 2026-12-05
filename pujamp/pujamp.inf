@@ -1,0 +1,37 @@
+[Version]
+Signature="$WINDOWS NT$"
+Class=MEDIA
+ClassGuid={4d36e96c-e325-11ce-bfc1-08002be10318}
+Provider=%Provider%
+DriverVer=12/05/2026,0.1.0.0
+CatalogFile=pujamp.cat
+PnpLockdown=1
+[Manufacturer]
+%Provider%=Devices,NTamd64.10.0...19041
+[Devices.NTamd64.10.0...19041]
+%Name%=Install,ACPI\RTL1019
+[Install.NT]
+CopyFiles=Files
+[Files]
+pujamp.sys
+[DestinationDirs]
+Files=13
+[Install.NT.Services]
+AddService=pujamp,0x2,Service
+[Service]
+DisplayName=%Name%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%13%\pujamp.sys
+[Install.NT.Wdf]
+KmdfService=pujamp,Framework
+[Framework]
+KmdfLibraryVersion=1.31
+[SourceDisksNames]
+1=%Name%
+[SourceDisksFiles]
+pujamp.sys=1
+[Strings]
+Name="Pujjogatwin RT1019P Speaker Amplifier"
+Provider="Pujjogatwin Audio Project"
