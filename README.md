@@ -4,6 +4,8 @@ Experimental Windows 10 x64 audio driver for the Google Pujjogatwin board (Lenov
 
 The internal microphone and speaker have been tested on one machine running Windows 10 build 19045. The R1 controller package accepted all 59 DSP setup messages and played a tone through the internal speaker. The test machine sometimes reports Code 10 (0xC000000E) during startup. Restarting the controller after sign-in restored it. Headset operation and suspend/resume have not been verified. This is a source release of locally test-signed development work. Building it produces unsigned driver packages.
 
+Controller revision 0.1.0.2 uses Windows software endpoint volume and mute for shared-mode internal speaker playback. This removes live speaker gain messages during slider changes. The speaker DSP gain is fixed at -6 dB before amplifier enable. Exclusive-mode programs must manage their own level. This revision was built in response to reports of crackling during volume adjustment; acoustic verification is pending.
+
 ## Build
 
 Use Python 3 and Microsoft Enterprise WDK 10.0.26100.0 with the x64 v143 compiler, KMDF 1.31 and Windows kernel headers/libraries. Place the following two files in firmware/adln/ before running the build. Obtain the artifacts from the original ChromiumOS distribution and check the SHA-256 of each extracted file.

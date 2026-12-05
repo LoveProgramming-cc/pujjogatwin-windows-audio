@@ -968,6 +968,11 @@ CsSstDspCreate(
     KeInitializeSpinLock(&dsp->CapDataLock);
     dsp->SpeakerGainQ16[0] = 0x10000;   // default to unity (0 dB) - pool is zeroed
     dsp->SpeakerGainQ16[1] = 0x10000;
+#ifdef CSSST_BUILD_PUJ
+    // Fixed -6 dB headroom, including clients using exclusive mode that bypass
+    // the Windows software volume. Set this before enabling the physical amp.
+    dsp->SpeakerGainQ16[0] = dsp->SpeakerGainQ16[1] = 32846;
+#endif
     dsp->HeadsetGainQ16[0] = 0x10000;   // headset PGA default unity (0 dB)
     dsp->HeadsetGainQ16[1] = 0x10000;
     dsp->HdmiGainQ16[0]    = 0x10000;   // HDMI PGA default unity (0 dB)
@@ -1474,9 +1479,12 @@ CsSstDspStreamStart(_In_ PCSSST_DSP Dsp, _In_ PMDL Mdl, _In_ ULONG BufBytes,
     // = comp 1, headset = comp 7 - each gets the user's current volume-slider gain.
     if (toHeadset) {
         CsSstDspApplyHeadsetVolume(Dsp);
-    } else {
+    }
+#ifndef CSSST_BUILD_PUJ
+    else {
         CsSstDspApplySpeakerVolume(Dsp);
     }
+#endif
 
     // The stream is live now (PCM_PARAMS + DAI config + host DMA running + pipeline
     // triggered). Kick the DSP->host notify channel once; the normal IPC/timer path

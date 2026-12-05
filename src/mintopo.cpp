@@ -267,7 +267,20 @@ static PCPIN_DESCRIPTOR MicJackPins[] =
       SIZEOF_ARRAY(conns), conns, SIZEOF_ARRAY(TopoCategories), TopoCategories }
 #define TOPO_FILTER(pins, conns) TOPO_FILTER_AT(pins, conns, NULL)
 
+#ifdef CSSST_BUILD_PUJ
+// Windows mixes shared-mode endpoint volume into PCM. Rapid slider changes
+// must not issue live SOF gain transactions on the speaker stream.
+static PCCONNECTION_DESCRIPTOR PujSpeakerConnections[] = {
+    { PCFILTER_NODE, KSPIN_TOPO_R_BRIDGE, PCFILTER_NODE, KSPIN_TOPO_R_PHYS }
+};
+const PCFILTER_DESCRIPTOR TopoSpeakerFilter = {
+    0, nullptr, sizeof(PCPIN_DESCRIPTOR), SIZEOF_ARRAY(SpeakerPins), SpeakerPins,
+    sizeof(PCNODE_DESCRIPTOR), 0, nullptr, SIZEOF_ARRAY(PujSpeakerConnections),
+    PujSpeakerConnections, SIZEOF_ARRAY(TopoCategories), TopoCategories
+};
+#else
 const PCFILTER_DESCRIPTOR TopoSpeakerFilter    = TOPO_FILTER(SpeakerPins,    TopoRenderConnections);
+#endif
 const PCFILTER_DESCRIPTOR TopoHeadphonesFilter = TOPO_FILTER_AT(HeadphonesPins, TopoRenderConnections, &AutomationJack);
 const PCFILTER_DESCRIPTOR TopoMicArrayFilter   = TOPO_FILTER(MicArrayPins,   TopoCaptureConnections);
 const PCFILTER_DESCRIPTOR TopoMicJackFilter    = TOPO_FILTER_AT(MicJackPins,    TopoCaptureConnections, &AutomationJack);
