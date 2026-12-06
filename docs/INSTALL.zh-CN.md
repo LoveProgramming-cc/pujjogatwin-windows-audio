@@ -4,6 +4,8 @@
 
 首次从源码安装请按第 1–7 步操作。已经装好驱动，只想确认是否正常，可直接看第 7 步。遇到无声或无法启动，请看第 8–9 步。
 
+主声卡包 **0.1.0.6** 已集成通知区域工具。
+
 ## 1. 确认这套驱动适合你的电脑
 
 适用对象是主板名为 `Pujjogatwin` 的 Lenovo 500e Yoga Chromebook Gen 4s TWN。已验证的系统是 Windows 10 22H2 x64（内部版本 19045）。在目标机打开 PowerShell，执行下面的只读检查。第一项应为 `Pujjogatwin`，`Is64BitOperatingSystem` 应为 `True`，列表中应能找到表里的三个设备。安装前设备名称可以是“未知设备”。即使商品名相同，主板名、设备 ID 或 Intel 子系统 ID 不同也请停在这里。
@@ -21,7 +23,7 @@ Get-PnpDevice -PresentOnly | Where-Object {
 | --- | --- | --- | --- |
 | 内置扬声器功放 | `ACPI\RTL1019` | `pujamp/pujamp.inf` | 0.1.0.0 |
 | 耳机编解码器 | `ACPI\RTL5682` | `rt5682s/rt5682s.inf` | 0.1.0.0 |
-| Intel 主音频控制器，提供播放和录音端点 | `PCI\VEN_8086&DEV_54C8&SUBSYS_00000000` | `pujaudio/pujaudio.inf` | 0.1.0.3 |
+| Intel 主音频控制器，提供播放和录音端点 | `PCI\VEN_8086&DEV_54C8&SUBSYS_00000000` | `pujaudio/pujaudio.inf` | 0.1.0.6 |
 
 GitHub 当前提供源码。首次从仓库安装请从第 2 步开始。如果你已经在自己的开发机上构建并签好了**三个完整包**，可以从第 5 步开始，准备好对应的公开 `.cer` 和你独立核对过的证书指纹。
 
@@ -168,21 +170,12 @@ foreach ($n in $names) {
 
 先暂存三个包，记录本机分配的发布名，再绑定设备。`pnputil` 会在暂存时校验文件与签名目录是否匹配。`3010` 表示需要重启；若出现其他错误或缺少某个包的发布名，先看日志，保留已暂存包的记录。更新旧版时，`Already exists` 说明该包已在驱动库中，实际绑定版本以第 7 步为准。
 
+安装前，把构建输出中的 `Install-AudioPackage.ps1` 与三个包目录一起复制到目标机的 `$out`。安装脚本会将驱动包中的托盘程序注册为安装账户下次登录时启动。若日常使用其他 Windows 账户，在那个账户运行托盘程序并勾选「登录时启动」。
+
+如果时钟旁看不到蓝色扬声器，点 **^** 展开隐藏图标。右键可查看服务状态或选「重启音频服务」。点击重启时才需要确认管理员提示，播放和录音会短暂中断。如播放器没有自动恢复，可重新播放。卸载驱动前，右键取消「登录时启动」，再点「退出」。
+
 ```powershell
-$log = Join-Path $out ('install-' + (Get-Date -Format yyyyMMdd-HHmmss) + '.txt')
-foreach ($phase in 'stage','install') {
-    foreach ($n in $names) {
-        $pnpArgs = @('/add-driver', (Join-Path $out "$n\$n.inf"))
-        if ($phase -eq 'install') { $pnpArgs += '/install' }
-        "[$phase] $n" | Tee-Object -FilePath $log -Append
-        $result = & pnputil.exe @pnpArgs
-        $rc = $LASTEXITCODE
-        $result | Tee-Object -FilePath $log -Append
-        if ($rc -notin 0,3010) { throw "PnPUtil returned $rc for $n. See $log" }
-        if ($phase -eq 'stage' -and ($result -join ' ') -notmatch '\boem[0-9]+\.inf\b') { throw "Check the published name in $log" }
-        if ($rc -eq 3010) { Write-Warning 'Restart requested. Save your work before restarting.' }
-    }
-}
+& (Join-Path $out 'Install-AudioPackage.ps1') -PackageRoot $out
 ```
 
 ## 7. 设备状态和实际试听

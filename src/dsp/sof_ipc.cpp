@@ -71,6 +71,8 @@ CsSstSofServiceNotify(_In_ PCSSST_DSP Dsp)
     // firmware's pipeline/position updates stall. We don't need the payload here
     // (position lives in the stream window) - just drain + acknowledge. Bounded
     // loop in case several are queued.
+    // Stream timers may run simultaneously on separate processors.
+    if (InterlockedCompareExchange(&Dsp->NotifyInProgress, 1, 0) != 0) { return 0; }
     ULONG serviced = 0;
     for (ULONG i = 0; i < 8; i++) {
         ULONG tdr = CsSstDspRead32(Dsp, CAVS18_REG_HIPCTDR);
@@ -89,14 +91,16 @@ CsSstSofServiceNotify(_In_ PCSSST_DSP Dsp)
         serviced++;
     }
     Dsp->DiagNotifyCount += serviced;
+    InterlockedExchange(&Dsp->NotifyInProgress, 0);
     return serviced;
 }
 
 _IRQL_requires_max_(PASSIVE_LEVEL)
-NTSTATUS
-CsSstSofIpcSend(_In_ PCSSST_DSP Dsp,
+static NTSTATUS
+SendLocked(_In_ PCSSST_DSP Dsp,
                 _In_reads_bytes_(MsgSize) const VOID* Msg, _In_ ULONG MsgSize,
-                _Out_opt_ ULONG* ReplyCmd, _Out_opt_ LONG* ReplyError, _In_ ULONG TimeoutMs)
+                _Out_opt_ ULONG* ReplyCmd, _Out_opt_ LONG* ReplyError, _In_ ULONG TimeoutMs,
+                _Out_opt_ ULONG* PcmPositionOffset)
 {
     PAGED_CODE();
 
@@ -141,6 +145,10 @@ CsSstSofIpcSend(_In_ PCSSST_DSP Dsp,
         LONG  rerr  = (LONG)CsSstDspRead32(Dsp, Dsp->SofHostBoxOffset + 8);
         if (ReplyCmd)   { *ReplyCmd = rcmd; }
         if (ReplyError) { *ReplyError = rerr; }
+        if (PcmPositionOffset && rerr == 0) {
+            if (rsize < 20) { status = STATUS_DEVICE_PROTOCOL_ERROR; }
+            else { *PcmPositionOffset = CsSstDspRead32(Dsp, Dsp->SofHostBoxOffset + 16); }
+        }
         DBGPRINT("sof-ipc: reply size=%u cmd=0x%08x error=%d", rsize, rcmd, rerr);
     } else {
         DBGPRINT("sof-ipc: send timeout (HIPCIDA no DONE), HIPCIDR=0x%08x HIPCIDA=0x%08x",
@@ -149,6 +157,19 @@ CsSstSofIpcSend(_In_ PCSSST_DSP Dsp,
 
     // Acknowledge completion: clear HIPCIDA DONE (write-1-to-clear).
     CsSstDspUpdateBits(Dsp, CAVS18_REG_HIPCIDA, CAVS18_HIPCIDA_DONE, CAVS18_HIPCIDA_DONE);
+    return status;
+}
+
+_IRQL_requires_max_(PASSIVE_LEVEL)
+NTSTATUS
+CsSstSofIpcSend(_In_ PCSSST_DSP Dsp, _In_reads_bytes_(MsgSize) const VOID* Msg, _In_ ULONG MsgSize,
+                _Out_opt_ ULONG* ReplyCmd, _Out_opt_ LONG* ReplyError, _In_ ULONG TimeoutMs,
+                _Out_opt_ ULONG* PcmPositionOffset)
+{
+    // A KMUTEX permits the firmware loader to send replay messages on this thread.
+    KeWaitForSingleObject(&Dsp->FirmwareLock, Executive, KernelMode, FALSE, NULL);
+    NTSTATUS status = SendLocked(Dsp, Msg, MsgSize, ReplyCmd, ReplyError, TimeoutMs, PcmPositionOffset);
+    KeReleaseMutex(&Dsp->FirmwareLock, FALSE);
     return status;
 }
 
@@ -195,13 +216,7 @@ CsSstSofPcmParams(_In_ PCSSST_DSP Dsp, _In_ ULONG CompId, _In_ ULONG StreamTag,
 
     DBGPRINT("sof-pcm: PCM_PARAMS comp=%lu tag=%lu rate=%lu ch=%lu dir=%lu buf=0x%x/%lupg period=%lu",
              CompId, StreamTag, Rate, Channels, Direction, BufPhysLow, Pages, HostPeriodBytes);
-    NTSTATUS st = CsSstSofIpcSend(Dsp, msg, sizeof(msg), NULL, ReplyError, 400);
-    if (NT_SUCCESS(st)) {
-        // The reply (sof_ipc_pcm_params_reply) carries posn_offset at +16: the
-        // offset where the DSP publishes the stream position (sof_ipc_stream_posn).
-        Dsp->SofPosnOffset = CsSstDspRead32(Dsp, Dsp->SofHostBoxOffset + 16);
-    }
-    return st;
+    return CsSstSofIpcSend(Dsp, msg, sizeof(msg), NULL, ReplyError, 400, &Dsp->SofPosnOffset);
 }
 
 _IRQL_requires_max_(PASSIVE_LEVEL)

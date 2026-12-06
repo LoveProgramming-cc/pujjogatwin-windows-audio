@@ -77,7 +77,7 @@ VOID CsSstSofParseExtManifest(_In_ PCSSST_DSP Dsp,
 NTSTATUS CsSstSofIpcSend(_In_ PCSSST_DSP Dsp,
                          _In_reads_bytes_(MsgSize) const VOID* Msg, _In_ ULONG MsgSize,
                          _Out_opt_ ULONG* ReplyCmd, _Out_opt_ LONG* ReplyError,
-                         _In_ ULONG TimeoutMs);
+                         _In_ ULONG TimeoutMs, _Out_opt_ ULONG* PcmPositionOffset = NULL);
 
 // Read an offline-generated IPC3 "replay" blob ('SRPL' | ver | count | [size,msg]*)
 // and send each message to the DSP, recording how many the firmware accepted and

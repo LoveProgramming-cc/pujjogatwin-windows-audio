@@ -135,6 +135,7 @@ struct _CSSST_DSP {
     ULONG                      CapDspChannels;    // DSP capture channel count (4)
     ULONG                      CapDstChannels;    // channels presented to Windows (2)
     ULONG                      CapContainerBytes; // bytes per sample (2 for s16)
+    ULONG                      CapturePolls, CaptureMoves, CaptureLastLpib;
     ULONG                      CapReducePos;      // last reduced byte offset in CapPrivVa
     ULONG                      CapGainRef;        // DMIC capture gain reference at 0 dB / slider 100%
                                                   // (the SOF DMIC pipeline has no PGA and its s32->s16
@@ -280,6 +281,9 @@ struct _CSSST_DSP {
     // (an opaque WaveRT stream pointer) and is started when the owner stops (minwavert.cpp).
     PVOID                      CapturePending;
     PVOID                      CaptureOwner;       // WaveRT stream whose buffer the capture feeds
+    // Serializes firmware reload and host mailbox transactions, including replay during reload.
+    KMUTEX                     FirmwareLock;
+    volatile LONG              NotifyInProgress;
     KMUTEX                     CapLock;            // guards CaptureActive/CapturePending handover
     KSPIN_LOCK                 CapDataLock;        // guards CaptureOwner vs the timer-DPC data copy
     BOOLEAN                    CaptureActive;      // a WaveRT DMIC capture stream is bound/running

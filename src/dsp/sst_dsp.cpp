@@ -963,6 +963,7 @@ CsSstDspCreate(
     dsp->BarLength    = BarLength;
     dsp->HdaBarBase   = HdaBarBase;
     dsp->HdaBarLength = HdaBarLength;
+    KeInitializeMutex(&dsp->FirmwareLock, 0);
     KeInitializeMutex(&dsp->CapLock, 0);
     KeInitializeMutex(&dsp->HdmiLock, 0);
     KeInitializeSpinLock(&dsp->CapDataLock);
@@ -1135,8 +1136,8 @@ CsSstDspSetCaptureVolume(_In_ PCSSST_DSP Dsp, _In_ LONG KsDb, _In_ BOOLEAN Muted
 // stream can start. If the whole function is in D3 (HDA GCAP == 0xFFFF) we can't
 // recover from the miniport and report it (would need PortCls power management).
 _IRQL_requires_max_(PASSIVE_LEVEL)
-NTSTATUS
-CsSstDspEnsureReady(_In_ PCSSST_DSP Dsp)
+static NTSTATUS
+EnsureReadyLocked(_In_ PCSSST_DSP Dsp)
 {
     if (!Dsp || !Dsp->Platform || !Dsp->Platform->Ops) { return STATUS_DEVICE_NOT_READY; }
     // Alive = firmware window readable AND not marked for re-init. CsSstDspSuspend clears
@@ -1180,6 +1181,17 @@ CsSstDspEnsureReady(_In_ PCSSST_DSP Dsp)
         CsSstPublishMemDump(L"RI", ri, 4);
     }
     return Dsp->PlaybackReady ? STATUS_SUCCESS : STATUS_UNSUCCESSFUL;
+}
+
+_IRQL_requires_max_(PASSIVE_LEVEL)
+NTSTATUS
+CsSstDspEnsureReady(_In_ PCSSST_DSP Dsp)
+{
+    if (!Dsp) { return STATUS_DEVICE_NOT_READY; }
+    KeWaitForSingleObject(&Dsp->FirmwareLock, Executive, KernelMode, FALSE, NULL);
+    NTSTATUS status = EnsureReadyLocked(Dsp);
+    KeReleaseMutex(&Dsp->FirmwareLock, FALSE);
+    return status;
 }
 
 // Prepare the DSP for system sleep (D3). See the header: leaving the ADSP running across S3
@@ -1746,6 +1758,7 @@ CsSstDspCaptureStart(_In_ PCSSST_DSP Dsp, _In_ PMDL Mdl, _In_ ULONG BufBytes,
         Dsp->CapPrivMdl = NULL; Dsp->CapPrivVa = NULL;
         return NT_SUCCESS(st) ? STATUS_UNSUCCESSFUL : st;
     }
+    Dsp->CapturePolls = Dsp->CaptureMoves = Dsp->CaptureLastLpib = 0;
     Dsp->CaptureActive = TRUE;
     Dsp->CaptureIsHeadsetMic = HeadsetMic;   // remembered for CsSstDspCaptureStop
 
@@ -1794,6 +1807,10 @@ CsSstDspCaptureStop(_In_ PCSSST_DSP Dsp)
     LONG fe = 0;
     (VOID)CsSstSofTrigger(Dsp, capComp, CSSST_SOF_PCM_FREE, &fe);
     Dsp->CapPcmFreeError = fe;
+    ULONG flow[5] = { Dsp->CapturePolls, Dsp->CaptureMoves, Dsp->CaptureLastLpib,
+                      CsSstHdaRead32(Dsp, Dsp->HdaCapStreamBase + HDA_SD_LPIB),
+                      (ULONG)Dsp->StreamActive };
+    CsSstPublishMemDump(L"CapFlow", flow, RTL_NUMBER_OF(flow));
     CsSstHdaCaptureCleanup(Dsp);
     Dsp->CaptureActive = FALSE;
     if (Dsp->CaptureIsHeadsetMic) { CsSstWriteCtlKey(L"LockMic", 0); }   // CML stub: mic path off at next start
@@ -1825,6 +1842,9 @@ CsSstDspCaptureReduce(_In_ PCSSST_DSP Dsp, _Out_writes_bytes_(DstBytes) PVOID Ds
 
     // Current DMA write position in the private (4ch) buffer, aligned to a whole frame.
     ULONG lpib = CsSstHdaRead32(Dsp, Dsp->HdaCapStreamBase + HDA_SD_LPIB);
+    Dsp->CapturePolls++;
+    if (lpib != Dsp->CaptureLastLpib) { Dsp->CaptureMoves++; }
+    Dsp->CaptureLastLpib = lpib;
     if (lpib >= privBytes) { lpib %= privBytes; }
     lpib -= (lpib % srcFrame);
 

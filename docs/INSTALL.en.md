@@ -4,6 +4,8 @@
 
 For a first installation from source, follow steps 1–7. To check an existing installation, start at step 7. For missing audio or boot recovery, see steps 8–9.
 
+Controller package **0.1.0.6** bundles the notification-area app.
+
 ## 1. Check your machine
 
 This guide covers the Lenovo 500e Yoga Chromebook Gen 4s TWN with board name `Pujjogatwin`. The tested OS is Windows 10 22H2 x64, build 19045. Open PowerShell on the target machine and run the read-only checks below. Look for `Pujjogatwin`, `True` for `Is64BitOperatingSystem`, and all three devices in the table. Their friendly names may be blank before installation. Stop here if the board, device IDs or Intel subsystem ID differ, even if the retail model name matches.
@@ -21,7 +23,7 @@ Get-PnpDevice -PresentOnly | Where-Object {
 | --- | --- | --- | --- |
 | Internal speaker amplifier | `ACPI\RTL1019` | `pujamp/pujamp.inf` | 0.1.0.0 |
 | Headset codec | `ACPI\RTL5682` | `rt5682s/rt5682s.inf` | 0.1.0.0 |
-| Intel audio controller exposing playback and capture endpoints | `PCI\VEN_8086&DEV_54C8&SUBSYS_00000000` | `pujaudio/pujaudio.inf` | 0.1.0.3 |
+| Intel audio controller exposing playback and capture endpoints | `PCI\VEN_8086&DEV_54C8&SUBSYS_00000000` | `pujaudio/pujaudio.inf` | 0.1.0.6 |
 
 GitHub currently provides source. For a first installation from this repository, continue with step 2. If you already built and signed **all three complete packages** on your own development PC, start at step 5 with the matching public `.cer` and an independently checked certificate thumbprint.
 
@@ -168,21 +170,12 @@ foreach ($n in $names) {
 
 Stage all three packages and record their published names before binding devices. Windows checks the files against their signed catalogs during staging. Exit code `3010` requests a restart. If any other error occurs or a published name is missing, inspect the log and keep the records of packages already staged. On an upgrade, `Already exists` refers to the driver store. Check the actual bound version in step 7.
 
+Copy `Install-AudioPackage.ps1` from the build output alongside the three package directories before running step 6. The installer registers the copy of `PujAudioTray.exe` in the staged controller package for the installing user’s next sign-in. Use the same Windows account for setup and daily use, or run the tray app in your daily account and select **Start at sign-in**.
+
+Open **^** in the notification area if the blue speaker is hidden. Right-click it to see the current service status or choose **Restart Windows Audio**. The UAC prompt appears on demand. If an app stays silent, resume playback or reopen its audio stream. To remove the tray, uncheck **Start at sign-in**, then choose **Exit** before uninstalling the driver.
+
 ```powershell
-$log = Join-Path $out ('install-' + (Get-Date -Format yyyyMMdd-HHmmss) + '.txt')
-foreach ($phase in 'stage','install') {
-    foreach ($n in $names) {
-        $pnpArgs = @('/add-driver', (Join-Path $out "$n\$n.inf"))
-        if ($phase -eq 'install') { $pnpArgs += '/install' }
-        "[$phase] $n" | Tee-Object -FilePath $log -Append
-        $result = & pnputil.exe @pnpArgs
-        $rc = $LASTEXITCODE
-        $result | Tee-Object -FilePath $log -Append
-        if ($rc -notin 0,3010) { throw "PnPUtil returned $rc for $n. See $log" }
-        if ($phase -eq 'stage' -and ($result -join ' ') -notmatch '\boem[0-9]+\.inf\b') { throw "Check the published name in $log" }
-        if ($rc -eq 3010) { Write-Warning 'Restart requested. Save your work before restarting.' }
-    }
-}
+& (Join-Path $out 'Install-AudioPackage.ps1') -PackageRoot $out
 ```
 
 ## 7. Verify devices and test real audio

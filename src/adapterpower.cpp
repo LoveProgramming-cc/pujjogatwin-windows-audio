@@ -116,6 +116,10 @@ CAdapterPower::ChangeState(_In_ DEVICE_POWER_STATE NewDev, _In_ SYSTEM_POWER_STA
 {
     DEVICE_POWER_STATE newDev = NewDev;
     CsSstPwrLog(m_PrevState, NewDev, NewSys);
+    // A device already in runtime D3 can subsequently enter system sleep.
+    if (NewSys >= PowerSystemSleeping1 && NewSys <= PowerSystemHibernate) {
+        m_S0IdleDown = FALSE;
+    }
 
     // Returning to D0 from a lower-power state (D1/D2/D3): the DSP lost power, so
     // re-initialize it now (before any stream). PowerChangeState is PASSIVE_LEVEL.
@@ -131,6 +135,7 @@ CAdapterPower::ChangeState(_In_ DEVICE_POWER_STATE NewDev, _In_ SYSTEM_POWER_STA
             CsSstPwrEvent(CSSST_PWREV_REINIT_DEFERRED, 0, 0);
         } else if (adapter && adapter->Dsp) {
             NTSTATUS st = CsSstDspEnsureReady((PCSSST_DSP)adapter->Dsp);
+            if (!NT_SUCCESS(st)) { ((PCSSST_DSP)adapter->Dsp)->ReinitPending = TRUE; }
             DBGPRINT("adapter power: D0 entry (from %d) -> DSP ensure-ready 0x%08x",
                      (int)m_PrevState, st);
         }

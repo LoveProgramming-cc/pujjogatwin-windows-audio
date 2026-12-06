@@ -54,6 +54,12 @@ def build(ewdk):
         shutil.copy2(inf,folder/inf.name)
     for asset in ("puj-adln.ri","sof-adl-rt1019-rt5682.tplg","puj-io.bin"):
         shutil.copy2(ROOT/"firmware/adln"/asset, out/"pujaudio"/asset)
+    csc = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    run([csc, "/nologo", "/target:winexe", "/platform:x64", "/optimize+", "/codepage:65001",
+         "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
+         "/reference:System.ServiceProcess.dll", "/out:" + str(out/"pujaudio/PujAudioTray.exe"),
+         ROOT/"tray/AudioTray.cs"])
+    shutil.copy2(ROOT/"tools/Install-AudioPackage.ps1", out)
     print(out)
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ Signature   = "$Windows NT$"
 Class       = MEDIA
 ClassGUID   = {4d36e96c-e325-11ce-bfc1-08002be10318}
 Provider    = %ProviderName%
-DriverVer   = 12/05/2026,0.1.0.3
+DriverVer   = 12/06/2026,0.1.0.6
 CatalogFile = pujaudio.cat
 PnpLockDown = 1
 
@@ -11,24 +11,29 @@ PnpLockDown = 1
 1 = %DiskName%,"",1
 
 [SourceDisksFiles]
+PujAudioTray.exe = 1
 pujaudio.sys      = 1
 puj-adln.ri = 1
 sof-adl-rt1019-rt5682.tplg   = 1
 puj-io.bin   = 1
 
 [DestinationDirs]
+PujAudioTray.Files = 13
 DefaultDestDir = 12   ; %windir%\system32\drivers
 
 [Manufacturer]
-%ManufacturerName% = Standard,NTamd64
+%ManufacturerName% = Standard,NTamd64.10.0...19041
 
-[Standard.NTamd64]
+[Standard.NTamd64.10.0...19041]
 %DeviceDesc% = CsSst_Device, PCI\VEN_8086&DEV_54C8&SUBSYS_00000000
 
 [CsSst_Device.NT]
 Include   = ks.inf,wdmaudio.inf
 Needs     = KS.Registration, WDMAUDIO.Registration
-CopyFiles = CsSst_Device.CopyList
+CopyFiles = CsSst_Device.CopyList,PujAudioTray.Files
+
+[PujAudioTray.Files]
+PujAudioTray.exe
 
 [CsSst_Device.CopyList]
 pujaudio.sys

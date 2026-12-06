@@ -154,6 +154,15 @@ def main():
     # The generic Nissa link includes two PDM controllers. This SKU wires A/B on PDM0.
     mic = ipc.dai_config_dmic(0, 1, t[601], t[602], t[603], t[604], t[608], t[609],
                               t[610], t[600], [(0, 1, 1, 0, 0, 0, 0)])
+    # The raw DMIC path and the protected speaker share the single active DSP core.
+    # Give capture a full speaker scheduling interval of headroom on each side.
+    raw_sched = widgets["PIPELINE.10.DMIC0.IN"][1]
+    speaker_period = widgets["PIPELINE.1.SSP1.OUT"][1][200]
+    base_period = raw_sched[200]
+    if base_period != 1000 or speaker_period != 10000:
+        raise ValueError("Unexpected raw DMIC or speaker scheduling period")
+    widgets["BUF10.0"][1][100] *= speaker_period // base_period
+    raw_sched[200] = speaker_period
     paths = [
         (10, "DMIC0.IN", [("PCM99C",12),("BUF10.0",13),("DMIC0.IN",14)], mic),
         (2, "SSP0.OUT", [("PCM1P",6),("PGA2.0",7),("BUF2.0",8),("BUF2.1",9),("SSP0.OUT",10)], hs),

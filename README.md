@@ -10,6 +10,24 @@ Controller revision 0.1.0.2 uses Windows software endpoint volume and mute for s
 
 Revision 0.1.0.3 restricts render buffers to addresses representable in the IPC3 host page table and validates buffer lengths. On the test system it started after reboot with all 59 DSP configuration messages accepted. Sustained-playback sound quality is pending listener verification.
 
+## Notification area / 通知区域
+
+Controller package **0.1.0.6** includes **PujAudioTray.exe**. Right-click the blue speaker icon and choose **Restart Windows Audio**. Approve the Windows prompt to briefly stop and start the audio service. Playback and recording pause during the restart. The microphone and speaker retain the duplex changes from 0.1.0.5. Intermittent speaker noise is still under investigation.
+
+右键通知区域的蓝色扬声器可重启 Windows 音频服务。菜单支持查看服务状态、切换登录自启和退出。已安装旧版声卡的用户也可以从发布页单独下载工具，在固定目录解压运行，勾选「登录时启动」。[GitHub Releases](https://github.com/LoveProgramming-cc/pujjogatwin-windows-audio/releases)
+
+The combined release ZIP contains the matching source tree, precompiled x64 driver binaries, installation files and the tray executable under `build/pujjogatwin`. To use the precompiled drivers, follow step 3 of the installation guide to verify and extract the two upstream files into `firmware/adln`. In place of the full compiler command, run the commands below from the extracted repository root. Continue with the local signing and installation steps in the guide.
+
+整合包包含源码、预编译的三个驱动和托盘工具。按安装指南第 3 步下载并校验上游固件和拓扑文件后，在源码根目录执行以下两行即可使用预编译版本。然后从第 4 步继续本机签名和安装。如果本机已经安装声卡驱动，可以单独解压托盘包，直接运行其中的 EXE。
+
+```powershell
+python -B tools/tplg_gen_puj.py
+if ($LASTEXITCODE) { throw 'Topology generation failed' }
+foreach ($file in 'puj-adln.ri','sof-adl-rt1019-rt5682.tplg','puj-io.bin') {
+    Copy-Item (Join-Path 'firmware/adln' $file) 'build/pujjogatwin/pujaudio/'
+}
+```
+
 ## Build
 
 Use Python 3 and Microsoft Enterprise WDK 10.0.26100.0 with the x64 v143 compiler, KMDF 1.31 and Windows kernel headers/libraries. Place the following two files in firmware/adln/ before running the build. Obtain the artifacts from the original ChromiumOS distribution and check the SHA-256 of each extracted file.
@@ -31,4 +49,4 @@ The Windows DSP, WaveRT and topology tooling derive from [chromebook-windows-aud
 
 The codec derives from [CoolStar RT5682S](https://github.com/coolstar/rt5682s/tree/bb7ba814769e5d165f9337975d92707a097a2b25). That subtree retains its [upstream terms](codec/rt5682s/LICENSE.txt), including the Microsoft Public License for Windows Driver Samples portions and the [full Apache License 2.0 text](LICENSES/Apache-2.0.txt). Board-specific modifications to the codec and its INF are marked in the affected files.
 
-The EWDK, firmware and topology are external dependencies subject to their respective upstream terms. This repository distributes source code. Obtain firmware and topology from the links above when rebuilding, and consult their terms before redistributing a binary package.
+The EWDK, firmware and topology are external dependencies subject to their respective upstream terms. Release downloads include driver source and the MIT-licensed desktop companion. Obtain firmware and topology from the links above when rebuilding, and consult their terms before redistributing a binary package.
